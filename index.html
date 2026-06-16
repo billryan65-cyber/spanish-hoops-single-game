@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="apple-mobile-web-app-title" content="Spanish Hoops"/>
+<meta name="description" content="GCSE Spanish vocabulary quiz with NBA basketball scoring"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<title>Spanish Hoops</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#f5f4f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1a}
+body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.screen{padding:.75rem;max-width:560px;margin:0 auto;display:none}
+.screen.active{display:block}
+
+/* SCOREBOARD */
+.sb-outer{background:#0a0a0a;border:3px solid #444;border-radius:10px;padding:14px;margin-bottom:12px}
+.sb-header{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-bottom:8px}
+.sb-lbl{font-family:'Courier New',monospace;font-size:10px;letter-spacing:.2em;color:#888}
+.sb-middle{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.logo-box{width:100%;aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;border:2px solid #333;overflow:hidden;max-width:110px;margin:0 auto}
+.logo-box svg{width:85%;height:85%}
+.sb-center{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:84px}
+.sb-panel{background:#000;border:2px solid #444;border-radius:4px;padding:4px 6px;text-align:center;width:100%}
+.sb-panel-lbl{font-family:'Courier New',monospace;font-size:8px;letter-spacing:.15em;color:#555;margin-bottom:1px}
+.sb-panel-val{font-family:'Courier New',monospace;font-size:13px;font-weight:700;color:#cc2200;letter-spacing:.08em}
+.score-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.score-box{background:#000;border:2px solid #444;border-radius:4px;padding:6px;text-align:center}
+.score-digits{font-family:'Courier New',monospace;font-size:38px;font-weight:700;color:#e8e8e8;letter-spacing:.05em}
+.score-box-mid{background:#000;border:2px solid #444;border-radius:4px;padding:6px 8px;text-align:center;min-width:50px}
+.qtr-dig{font-family:'Courier New',monospace;font-size:28px;font-weight:700;color:#e8e8e8}
+.team-lbl{font-family:'Courier New',monospace;font-size:8px;letter-spacing:.06em;color:#777;text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-qdots{display:flex;gap:4px;justify-content:center;margin-top:8px}
+.sb-qdot{width:10px;height:10px;border-radius:50%;background:#222;border:1px solid #333}
+.sb-qdot.done{background:#3a7bd5}.sb-qdot.active{background:#f0c040}
+
+/* Q TRACKER */
+.q-tracker{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:10px}
+.q-dot{width:7px;height:7px;border-radius:50%;background:#ddd;border:.5px solid #ccc}
+.q-dot.correct{background:#5a9e2f}.q-dot.wrong{background:#d94040}.q-dot.current{border:2px solid #0a0a2e}
+
+/* SETUP */
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1.1rem;margin-bottom:10px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:10px;color:#1a1a1a}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;color:#666;margin-bottom:5px;font-weight:500}
+.field input,.field select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:15px;background:#fff;color:#1a1a1a;-webkit-appearance:none;appearance:none}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.preview-logos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.preview-logo-box{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 8px;border:1px solid #e5e5e5}
+.preview-logo-box svg{width:56px;height:56px}
+.preview-logo-name{font-size:11px;color:#fff;margin-top:5px;text-align:center;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.dir-row{display:flex;gap:8px}
+.dir-btn{flex:1;padding:10px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:13px;text-align:center;color:#666}
+.dir-btn.sel{background:#0a0a2e;color:#fff;border-color:#0a0a2e;font-weight:500}
+
+/* SHOT BUTTONS */
+.shot-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.shot-btn{padding:.65rem .3rem;border-radius:10px;border:1.5px solid #ddd;background:#fff;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
+.shot-btn:active{transform:scale(.97)}
+.shot-label{font-size:12px;font-weight:600;margin-bottom:2px}
+.shot-pts{font-size:10px;color:#888}
+.shot-easy .shot-label{color:#2d6a0f}.shot-avg .shot-label{color:#0a3d7a}.shot-hard .shot-label{color:#8b1a1a}
+.shot-easy{border-color:#7bc54a;background:#f4fbee}.shot-avg{border-color:#6aacee;background:#eef5fb}.shot-hard{border-color:#e88;background:#fdf0f0}
+
+/* QUESTION */
+.qcard{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1rem;margin-bottom:10px}
+.qcard-label{font-size:10px;color:#999;margin-bottom:.35rem;font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+.qcard-word{font-size:26px;font-weight:600;text-align:center;padding:.35rem 0 .75rem;color:#1a1a1a}
+.answer-input{width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid #ddd;font-size:16px;margin-bottom:.65rem;color:#1a1a1a;background:#fff;-webkit-appearance:none}
+.answer-input:focus{outline:none;border-color:#0a3d7a;box-shadow:0 0 0 3px rgba(10,61,122,.12)}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{padding:10px 22px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#1a1a1a;cursor:pointer;font-size:14px;font-weight:500;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#0a0a2e;color:#fff;border-color:#0a0a2e}
+.btn-primary:active{background:#1a1a4e}
+.btn-big{width:100%;padding:14px;font-size:15px;margin-top:4px}
+
+/* FEEDBACK */
+.feedback{border-radius:10px;padding:.7rem 1rem;margin-bottom:10px;font-size:13px;text-align:center;font-weight:600}
+.feedback.correct{background:#eaf5e0;color:#2d6a0f;border:1px solid #7bc54a}
+.feedback.wrong{background:#fdeaea;color:#8b1a1a;border:1px solid #e88}
+.answer-reveal{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:.9rem;text-align:center;margin-bottom:10px}
+.answer-reveal .given-lbl{font-size:11px;color:#999;margin-bottom:2px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.answer-reveal .given-val{font-size:15px;font-weight:500;margin-bottom:10px;color:#1a1a1a}
+.answer-reveal .full-lbl{font-size:11px;color:#999;margin-bottom:2px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.answer-reveal .full-val{font-size:18px;font-weight:600;color:#1a1a1a}
+.partial-note{font-size:11px;margin-top:8px;padding:5px 12px;border-radius:20px;display:inline-block;background:#fff8e6;color:#7a4700;border:1px solid #f0c040}
+
+/* HALFTIME / FINAL */
+.half-msg{text-align:center;padding:1.5rem 1rem;background:#fff;border:1px solid #e5e5e5;border-radius:12px;margin-bottom:12px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat-box{background:#f5f4f0;border-radius:10px;padding:.7rem .3rem;text-align:center}
+.stat-n{font-size:18px;font-weight:600}.stat-l{font-size:10px;color:#888;margin-top:2px}
+.final-card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1.1rem}
+.qmeta{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:.5rem}
+.hint-toggle{font-size:11px;color:#999;text-align:center;cursor:pointer;margin-bottom:.4rem;text-decoration:underline}
+.hint-text{font-size:11px;color:#666;text-align:center;margin-bottom:.6rem;font-style:italic}
+
+/* INSTALL BANNER */
+#install-banner{display:none;background:#0a0a2e;color:#fff;padding:10px 14px;border-radius:10px;margin-bottom:10px;font-size:13px;align-items:center;justify-content:space-between;gap:8px}
+#install-banner button{background:#f0c040;color:#0a0a2e;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup-screen" class="screen active">
+  <div id="install-banner">
+    <span>Install as an app for offline use</span>
+    <button onclick="installApp()">Install</button>
+  </div>
+
+  <div class="card" style="text-align:center;padding:1.25rem 1rem .9rem">
+    <div style="font-size:32px;margin-bottom:4px">🏀</div>
+    <div style="font-size:20px;font-weight:700;color:#0a0a2e">Spanish Hoops</div>
+    <div style="font-size:12px;color:#888;margin-top:3px">GCSE Spanish · NBA Basketball Quiz</div>
+  </div>
+
+  <div class="card">
+    <h3>Team names</h3>
+    <div class="field"><label>Your team name (optional)</label><input type="text" id="my-team" placeholder="Leave blank to use NBA name" maxlength="28"/></div>
+    <div class="field"><label>Opponent name (optional)</label><input type="text" id="opp-team" placeholder="Leave blank to use NBA name" maxlength="28"/></div>
+  </div>
+
+  <div class="card">
+    <h3>Choose teams</h3>
+    <div class="field"><label>Your team (home)</label><select id="my-team-select" onchange="updatePreview()"></select></div>
+    <div class="field"><label>Opponent (away)</label><select id="opp-team-select" onchange="updatePreview()"></select></div>
+    <div class="preview-logos">
+      <div class="preview-logo-box" id="preview-home"><div id="ph-logo"></div><div class="preview-logo-name" id="ph-name">—</div></div>
+      <div class="preview-logo-box" id="preview-away"><div id="pa-logo"></div><div class="preview-logo-name" id="pa-name">—</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Quiz direction</h3>
+    <div class="dir-row">
+      <button class="dir-btn sel" id="dir-es" onclick="setDir('es-en')">Spanish → English</button>
+      <button class="dir-btn" id="dir-en" onclick="setDir('en-es')">English → Spanish</button>
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-big" onclick="startGame()">Tip off</button>
+  <p style="font-size:11px;color:#aaa;text-align:center;margin-top:8px;padding-bottom:20px">4 quarters · 40 questions each · 160 total</p>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div class="sb-outer">
+    <div class="sb-header">
+      <div class="sb-lbl">AWAY</div>
+      <div></div>
+      <div class="sb-lbl">HOME</div>
+    </div>
+    <div class="sb-middle">
+      <div>
+        <div class="logo-box" id="away-logo-box"></div>
+        <div class="team-lbl" id="away-team-lbl">Away</div>
+      </div>
+      <div class="sb-center">
+        <div class="sb-panel"><div class="sb-panel-lbl">TIME</div><div class="sb-panel-val" id="sb-time">40</div></div>
+        <div class="sb-panel"><div class="sb-panel-lbl">QTR</div><div class="sb-panel-val" id="sb-qtr">1</div></div>
+      </div>
+      <div>
+        <div class="logo-box" id="home-logo-box"></div>
+        <div class="team-lbl" id="home-team-lbl">Home</div>
+      </div>
+    </div>
+    <div class="score-row">
+      <div class="score-box"><div class="score-digits" id="away-score">0</div></div>
+      <div class="score-box-mid"><div class="qtr-dig" id="sb-qtr2">1</div></div>
+      <div class="score-box"><div class="score-digits" id="home-score">0</div></div>
+    </div>
+    <div class="sb-qdots" id="sb-qdots"></div>
+  </div>
+
+  <div class="q-tracker" id="q-tracker"></div>
+
+  <div id="choose-shot">
+    <div class="qmeta"><span id="q-num-label">Q 1 of 160</span><span id="q-qtr-label">Quarter 1</span></div>
+    <p style="font-size:12px;color:#888;margin-bottom:8px">Choose your shot:</p>
+    <div class="shot-btns">
+      <div class="shot-btn shot-easy" onclick="selectShot('easy')"><div class="shot-label">Free throw</div><div class="shot-pts">1 pt · Easy</div></div>
+      <div class="shot-btn shot-avg" onclick="selectShot('avg')"><div class="shot-label">Mid-range</div><div class="shot-pts">2 pts · Average</div></div>
+      <div class="shot-btn shot-hard" onclick="selectShot('hard')"><div class="shot-label">Three-pointer</div><div class="shot-pts">3 pts · Difficult</div></div>
+    </div>
+  </div>
+
+  <div id="question-area" style="display:none">
+    <div class="qcard">
+      <div class="qcard-label" id="q-type-label"></div>
+      <div class="qcard-word" id="q-word"></div>
+      <div class="hint-toggle" id="hint-toggle" onclick="showHint()">Show hint</div>
+      <div class="hint-text" id="hint-text" style="display:none"></div>
+      <input type="text" class="answer-input" id="answer-input" placeholder="Type your answer..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <div class="btn-row"><button class="btn btn-primary" style="width:100%;padding:12px" onclick="submitAnswer()">Submit</button></div>
+    </div>
+  </div>
+
+  <div id="feedback-area" style="display:none">
+    <div class="feedback" id="feedback-msg"></div>
+    <div class="answer-reveal">
+      <div class="given-lbl">Your answer</div>
+      <div class="given-val" id="given-ans"></div>
+      <div class="full-lbl" id="full-ans-lbl">Correct answer</div>
+      <div class="full-val" id="full-ans"></div>
+      <div id="partial-note" class="partial-note" style="display:none"></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:100%;padding:12px" onclick="nextQuestion()">Next question</button></div>
+  </div>
+
+  <div id="halftime-area" style="display:none">
+    <div class="half-msg">
+      <div style="font-size:28px;margin-bottom:6px">🏀</div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:6px">Half Time</div>
+      <div style="font-size:13px;color:#888">80 questions down, 80 to go.</div>
+    </div>
+    <button class="btn btn-primary btn-big" onclick="resumeGame()">Start 2nd half</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div id="final-screen" class="screen">
+  <div class="final-card">
+    <div class="sb-outer" style="margin-bottom:12px">
+      <div class="sb-header">
+        <div class="sb-lbl">AWAY</div>
+        <div class="sb-lbl" style="color:#f0c040">FINAL</div>
+        <div class="sb-lbl">HOME</div>
+      </div>
+      <div class="score-row">
+        <div class="score-box"><div class="score-digits" id="f-away-score">0</div></div>
+        <div class="score-box-mid"><div class="qtr-dig">4</div></div>
+        <div class="score-box"><div class="score-digits" id="f-home-score">0</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;margin-top:6px">
+        <div class="team-lbl" id="f-away-name" style="text-align:center;max-width:100%"></div>
+        <div class="team-lbl" id="f-home-name" style="text-align:center;max-width:100%"></div>
+      </div>
+    </div>
+    <div id="result-msg" style="font-size:18px;font-weight:700;text-align:center;margin-bottom:12px;color:#0a0a2e"></div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-n" id="s-correct" style="color:#2d6a0f">0</div><div class="stat-l">Correct</div></div>
+      <div class="stat-box"><div class="stat-n" id="s-wrong" style="color:#8b1a1a">0</div><div class="stat-l">Wrong</div></div>
+      <div class="stat-box"><div class="stat-n" id="s-pct">0%</div><div class="stat-l">Accuracy</div></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-n" id="s-ft">0/0</div><div class="stat-l">Free throws</div></div>
+      <div class="stat-box"><div class="stat-n" id="s-mr">0/0</div><div class="stat-l">Mid-range</div></div>
+      <div class="stat-box"><div class="stat-n" id="s-3pt">0/0</div><div class="stat-l">3-pointers</div></div>
+    </div>
+    <button class="btn btn-primary btn-big" style="margin-top:12px" onclick="restartGame()">Play again</button>
+  </div>
+  <div style="height:20px"></div>
+</div>
+
+<script>
+// ─── SERVICE WORKER REGISTRATION ───────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+// ─── PWA INSTALL PROMPT ────────────────────────────────────────
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('install-banner').style.display='flex';
+});
+function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.then(()=>{deferredPrompt=null;document.getElementById('install-banner').style.display='none';});}
+}
+
+// ─── SCREEN MANAGEMENT ────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── SVG LOGOS ────────────────────────────────────────────────
+function mkSVG(content,bg){return`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="${bg}"/>${content}</svg>`;}
+const TEAMS=[
+{name:'Atlanta Hawks',abbr:'ATL',bg:'#E03A3E',svg:mkSVG(`<text x="50" y="38" text-anchor="middle" font-size="28" font-weight="900" fill="#C1D32F" font-family="Arial">ATL</text><text x="50" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Arial">HAWKS</text><path d="M30 70 Q50 85 70 70" stroke="#C1D32F" stroke-width="3" fill="none"/>`,`#E03A3E`)},
+{name:'Boston Celtics',abbr:'BOS',bg:'#007A33',svg:mkSVG(`<circle cx="50" cy="45" r="24" fill="none" stroke="#FFD700" stroke-width="3"/><text x="50" y="42" text-anchor="middle" font-size="16" font-weight="900" fill="#FFD700" font-family="Arial">BOS</text><text x="50" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Arial">CELTICS</text><text x="50" y="80" text-anchor="middle" font-size="9" fill="#FFD700" font-family="Arial">★ ★ ★</text>`,`#007A33`)},
+{name:'Brooklyn Nets',abbr:'BKN',bg:'#000',svg:mkSVG(`<text x="50" y="47" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="Arial">BKN</text><text x="50" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#999" font-family="Arial">NETS</text><line x1="20" y1="73" x2="80" y2="73" stroke="#555" stroke-width="1.5"/>`,`#000`)},
+{name:'Charlotte Hornets',abbr:'CHA',bg:'#1D1160',svg:mkSVG(`<ellipse cx="50" cy="48" rx="26" ry="20" fill="none" stroke="#00788C" stroke-width="3"/><text x="50" y="44" text-anchor="middle" font-size="14" font-weight="900" fill="#00788C" font-family="Arial">CHA</text><text x="50" y="60" text-anchor="middle" font-size="9" font-weight="700" fill="#A1A1A4" font-family="Arial">HORNETS</text>`,`#1D1160`)},
+{name:'Chicago Bulls',abbr:'CHI',bg:'#CE1141',svg:mkSVG(`<circle cx="50" cy="40" r="20" fill="#000"/><text x="50" y="37" text-anchor="middle" font-size="14" font-weight="900" fill="#CE1141" font-family="Arial">CHI</text><text x="50" y="51" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">BULLS</text><path d="M25 65 L50 58 L75 65 L50 78 Z" fill="#000"/>`,`#CE1141`)},
+{name:'Cleveland Cavaliers',abbr:'CLE',bg:'#860038',svg:mkSVG(`<path d="M50 18 L62 42 L88 42 L67 57 L75 82 L50 67 L25 82 L33 57 L12 42 L38 42 Z" fill="#FDBB30"/><text x="50" y="52" text-anchor="middle" font-size="11" font-weight="900" fill="#860038" font-family="Arial">CLE</text>`,`#860038`)},
+{name:'Dallas Mavericks',abbr:'DAL',bg:'#00538C',svg:mkSVG(`<path d="M50 20 L70 45 L65 75 L50 68 L35 75 L30 45 Z" fill="#B8C4CA"/><text x="50" y="52" text-anchor="middle" font-size="13" font-weight="900" fill="#00538C" font-family="Arial">DAL</text><text x="50" y="85" text-anchor="middle" font-size="9" fill="#B8C4CA" font-family="Arial">MAVS</text>`,`#00538C`)},
+{name:'Denver Nuggets',abbr:'DEN',bg:'#0E2240',svg:mkSVG(`<circle cx="50" cy="47" r="24" fill="#FEC524"/><text x="50" y="44" text-anchor="middle" font-size="13" font-weight="900" fill="#0E2240" font-family="Arial">DEN</text><text x="50" y="58" text-anchor="middle" font-size="8" font-weight="700" fill="#8B2131" font-family="Arial">NUGGETS</text><circle cx="50" cy="47" r="19" fill="none" stroke="#8B2131" stroke-width="2"/>`,`#0E2240`)},
+{name:'Detroit Pistons',abbr:'DET',bg:'#C8102E',svg:mkSVG(`<rect x="18" y="30" width="64" height="38" rx="6" fill="#1D42BA"/><text x="50" y="47" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="Arial">DET</text><text x="50" y="60" text-anchor="middle" font-size="9" fill="#C8102E" font-family="Arial">PISTONS</text><rect x="18" y="72" width="64" height="6" rx="2" fill="#C8102E"/>`,`#C8102E`)},
+{name:'Golden State Warriors',abbr:'GSW',bg:'#1D428A',svg:mkSVG(`<path d="M50 18 L58 38 L80 38 L63 51 L69 72 L50 59 L31 72 L37 51 L20 38 L42 38 Z" fill="#FFC72C"/><text x="50" y="52" text-anchor="middle" font-size="10" font-weight="900" fill="#1D428A" font-family="Arial">GSW</text>`,`#1D428A`)},
+{name:'Houston Rockets',abbr:'HOU',bg:'#CE1141',svg:mkSVG(`<circle cx="50" cy="45" r="24" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 24 L55 38 L70 38 L58 47 L62 62 L50 53 L38 62 L42 47 L30 38 L45 38 Z" fill="#fff"/><text x="50" y="80" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">ROCKETS</text>`,`#CE1141`)},
+{name:'Indiana Pacers',abbr:'IND',bg:'#002D62',svg:mkSVG(`<path d="M30 25 L70 25 L70 35 L55 35 L55 75 L45 75 L45 35 L30 35 Z" fill="#FDBB30"/><text x="50" y="88" text-anchor="middle" font-size="9" fill="#FDBB30" font-family="Arial">PACERS</text>`,`#002D62`)},
+{name:'LA Clippers',abbr:'LAC',bg:'#C8102E',svg:mkSVG(`<text x="50" y="42" text-anchor="middle" font-size="22" font-weight="900" fill="#1D428A" font-family="Arial">LA</text><text x="50" y="60" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="Arial">CLIPS</text><line x1="20" y1="66" x2="80" y2="66" stroke="#1D428A" stroke-width="2"/><text x="50" y="80" text-anchor="middle" font-size="9" fill="#1D428A" font-family="Arial">CLIPPERS</text>`,`#C8102E`)},
+{name:'LA Lakers',abbr:'LAL',bg:'#552583',svg:mkSVG(`<text x="50" y="42" text-anchor="middle" font-size="26" font-weight="900" fill="#FDB927" font-family="Arial">LA</text><text x="50" y="62" text-anchor="middle" font-size="14" font-weight="900" fill="#FDB927" font-family="Arial">LAKERS</text><line x1="20" y1="68" x2="80" y2="68" stroke="#FDB927" stroke-width="2"/>`,`#552583`)},
+{name:'Memphis Grizzlies',abbr:'MEM',bg:'#5D76A9',svg:mkSVG(`<path d="M20 60 Q35 30 50 35 Q65 30 80 60 Q65 70 50 65 Q35 70 20 60Z" fill="#12173F"/><text x="50" y="56" text-anchor="middle" font-size="12" font-weight="900" fill="#F5B112" font-family="Arial">MEM</text><text x="50" y="82" text-anchor="middle" font-size="9" fill="#12173F" font-family="Arial">GRIZZLIES</text>`,`#5D76A9`)},
+{name:'Miami Heat',abbr:'MIA',bg:'#98002E',svg:mkSVG(`<circle cx="50" cy="44" r="22" fill="#F9A01B"/><circle cx="50" cy="44" r="15" fill="#98002E"/><text x="50" y="40" text-anchor="middle" font-size="11" font-weight="900" fill="#F9A01B" font-family="Arial">MIA</text><text x="50" y="53" text-anchor="middle" font-size="8" fill="#fff" font-family="Arial">HEAT</text>`,`#98002E`)},
+{name:'Milwaukee Bucks',abbr:'MIL',bg:'#00471B',svg:mkSVG(`<path d="M25 75 Q30 40 50 28 Q70 40 75 75 Q60 65 50 68 Q40 65 25 75Z" fill="#EEE1C6"/><text x="50" y="52" text-anchor="middle" font-size="12" font-weight="900" fill="#00471B" font-family="Arial">MIL</text><text x="50" y="64" text-anchor="middle" font-size="8" fill="#00471B" font-family="Arial">BUCKS</text>`,`#00471B`)},
+{name:'Minnesota Timberwolves',abbr:'MIN',bg:'#0C2340',svg:mkSVG(`<path d="M50 20 Q70 35 72 55 Q65 72 50 78 Q35 72 28 55 Q30 35 50 20Z" fill="#236192"/><text x="50" y="48" text-anchor="middle" font-size="12" font-weight="900" fill="#9EA1A2" font-family="Arial">MIN</text><text x="50" y="62" text-anchor="middle" font-size="7" fill="#9EA1A2" font-family="Arial">T-WOLVES</text>`,`#0C2340`)},
+{name:'New Orleans Pelicans',abbr:'NOP',bg:'#0C2340',svg:mkSVG(`<ellipse cx="50" cy="40" rx="20" ry="24" fill="#C8102E"/><text x="50" y="36" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial">NOP</text><text x="50" y="50" text-anchor="middle" font-size="7" fill="#85714D" font-family="Arial">PELICANS</text><path d="M35 65 Q50 58 65 65 Q50 80 35 65Z" fill="#85714D"/>`,`#0C2340`)},
+{name:'New York Knicks',abbr:'NYK',bg:'#006BB6',svg:mkSVG(`<rect x="22" y="28" width="56" height="44" rx="4" fill="#F58426"/><text x="50" y="47" text-anchor="middle" font-size="14" font-weight="900" fill="#006BB6" font-family="Arial">NYK</text><text x="50" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#006BB6" font-family="Arial">KNICKS</text><line x1="22" y1="52" x2="78" y2="52" stroke="#006BB6" stroke-width="1.5"/>`,`#006BB6`)},
+{name:'OKC Thunder',abbr:'OKC',bg:'#007AC1',svg:mkSVG(`<path d="M50 20 L80 50 L65 80 L35 80 L20 50 Z" fill="#EF3B24"/><text x="50" y="52" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" font-family="Arial">OKC</text>`,`#007AC1`)},
+{name:'Orlando Magic',abbr:'ORL',bg:'#0077C0',svg:mkSVG(`<circle cx="50" cy="44" r="22" fill="none" stroke="#fff" stroke-width="3"/><text x="50" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="Arial">ORL</text><text x="50" y="54" text-anchor="middle" font-size="8" fill="#C4CED4" font-family="Arial">MAGIC</text><text x="50" y="78" text-anchor="middle" font-size="16" fill="#fff" font-family="Arial">★</text>`,`#0077C0`)},
+{name:'Philadelphia 76ers',abbr:'PHI',bg:'#006BB6',svg:mkSVG(`<circle cx="50" cy="44" r="20" fill="#ED174C"/><text x="50" y="40" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="Arial">PHI</text><text x="50" y="53" text-anchor="middle" font-size="8" fill="#fff" font-family="Arial">76ERS</text><text x="50" y="78" text-anchor="middle" font-size="10" fill="#ED174C" font-family="Arial">★ ★ ★</text>`,`#006BB6`)},
+{name:'Phoenix Suns',abbr:'PHX',bg:'#1D1160',svg:mkSVG(`<circle cx="50" cy="42" r="18" fill="#E56020"/><path d="M50 24 L53 38 L50 42 L47 38Z" fill="#FFC425"/><path d="M32 42 L46 42 L50 45 L46 48Z" fill="#FFC425"/><path d="M68 42 L54 42 L50 45 L54 48Z" fill="#FFC425"/><path d="M50 60 L47 46 L50 42 L53 46Z" fill="#FFC425"/><text x="50" y="78" text-anchor="middle" font-size="9" fill="#E56020" font-family="Arial">SUNS</text>`,`#1D1160`)},
+{name:'Portland Trail Blazers',abbr:'POR',bg:'#E03A3E',svg:mkSVG(`<text x="50" y="38" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="Arial">POR</text><path d="M25 48 Q50 42 75 48 Q50 68 25 48Z" fill="#fff"/><text x="50" y="82" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">BLAZERS</text>`,`#E03A3E`)},
+{name:'Sacramento Kings',abbr:'SAC',bg:'#5A2D81',svg:mkSVG(`<path d="M50 20 L58 40 L80 40 L63 52 L70 73 L50 61 L30 73 L37 52 L20 40 L42 40 Z" fill="#63727A"/><text x="50" y="52" text-anchor="middle" font-size="11" font-weight="900" fill="#5A2D81" font-family="Arial">SAC</text>`,`#5A2D81`)},
+{name:'San Antonio Spurs',abbr:'SAS',bg:'#000',svg:mkSVG(`<circle cx="50" cy="44" r="22" fill="#C4CED4"/><circle cx="50" cy="44" r="16" fill="#000"/><text x="50" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#C4CED4" font-family="Arial">SAS</text><text x="50" y="53" text-anchor="middle" font-size="8" fill="#C4CED4" font-family="Arial">SPURS</text><text x="50" y="78" text-anchor="middle" font-size="9" fill="#C4CED4" font-family="Arial">★ ★ ★</text>`,`#000`)},
+{name:'Toronto Raptors',abbr:'TOR',bg:'#CE1141',svg:mkSVG(`<path d="M30 25 Q50 18 70 25 L75 55 Q60 72 50 78 Q40 72 25 55Z" fill="#000"/><text x="50" y="48" text-anchor="middle" font-size="13" font-weight="900" fill="#CE1141" font-family="Arial">TOR</text><text x="50" y="62" text-anchor="middle" font-size="8" fill="#A1A1A4" font-family="Arial">RAPTORS</text>`,`#CE1141`)},
+{name:'Utah Jazz',abbr:'UTA',bg:'#002B5C',svg:mkSVG(`<path d="M20 70 L50 22 L80 70Z" fill="#F9A01B"/><path d="M30 70 L50 35 L70 70Z" fill="#00471B"/><text x="50" y="64" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Arial">JAZZ</text>`,`#002B5C`)},
+{name:'Washington Wizards',abbr:'WAS',bg:'#002B5C',svg:mkSVG(`<path d="M50 18 L58 38 L80 38 L63 51 L70 72 L50 59 L30 72 L37 51 L20 38 L42 38 Z" fill="#E31837"/><text x="50" y="52" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Arial">WAS</text>`,`#002B5C`)}
+];
+
+// ─── VOCABULARY ───────────────────────────────────────────────
+const ALL=[
+["hola","hello","easy"],["adiós","goodbye","easy"],["gracias","thank you","easy"],["por favor","please","easy"],["sí","yes","easy"],["no","no","easy"],["bien","good / well","easy"],["mal","bad / badly","easy"],["hoy","today","easy"],["mañana","tomorrow","easy"],["ayer","yesterday","easy"],["ahora","now","easy"],["siempre","always","easy"],["nunca","never","easy"],["a veces","sometimes","easy"],["mucho","a lot","easy"],["poco","a little","easy"],["muy","very","easy"],["también","also","easy"],["pero","but","easy"],["porque","because","easy"],["y","and","easy"],["o","or","easy"],["el padre","father","easy"],["la madre","mother","easy"],["el hermano","brother","easy"],["la hermana","sister","easy"],["la abuela","grandmother","easy"],["el abuelo","grandfather","easy"],["los abuelos","grandparents","easy"],["el perro","dog","easy"],["el gato","cat","easy"],["el conejo","rabbit","easy"],["el pájaro","bird","easy"],["el caballo","horse","easy"],["rojo","red","easy"],["azul","blue","easy"],["verde","green","easy"],["negro","black","easy"],["blanco","white","easy"],["amarillo","yellow","easy"],["rosa","pink","easy"],["naranja","orange","easy"],["gris","grey","easy"],["marrón","brown","easy"],["grande","big","easy"],["pequeño/a","small","easy"],["bueno/a","good","easy"],["malo/a","bad","easy"],["fácil","easy","easy"],["difícil","difficult","easy"],["barato/a","cheap","easy"],["caro/a","expensive","easy"],["rápido/a","fast / quick","easy"],["lento/a","slow","easy"],["el fútbol","football","easy"],["el tenis","tennis","easy"],["nadar","to swim","easy"],["el golf","golf","easy"],["la natación","swimming","easy"],["la comida","food / meal","easy"],["el agua","water","easy"],["la leche","milk","easy"],["el pan","bread","easy"],["la fruta","fruit","easy"],["el pollo","chicken","easy"],["el arroz","rice","easy"],["la manzana","apple","easy"],["el plátano","banana","easy"],["las uvas","grapes","easy"],["la naranja","orange (fruit)","easy"],["la fresa","strawberry","easy"],["la piña","pineapple","easy"],["la cereza","cherry","easy"],["la casa","house","easy"],["la habitación","room","easy"],["la cocina","kitchen","easy"],["el dormitorio","bedroom","easy"],["el baño","bathroom","easy"],["la mesa","table","easy"],["la silla","chair","easy"],["la cama","bed","easy"],["la puerta","door","easy"],["la ventana","window","easy"],["el colegio","school","easy"],["el profesor","teacher (m)","easy"],["la profesora","teacher (f)","easy"],["el alumno","pupil","easy"],["aprender","to learn","easy"],["escribir","to write","easy"],["leer","to read","easy"],["estudiar","to study","easy"],["el inglés","English","easy"],["el español","Spanish","easy"],["el francés","French","easy"],["las matemáticas","maths","easy"],["la historia","history","easy"],["la música","music","easy"],["el arte","art","easy"],["el trabajo","job / work","easy"],["el médico","doctor","easy"],["el dinero","money","easy"],["la tienda","shop","easy"],["comprar","to buy","easy"],["vender","to sell","easy"],["lunes","Monday","easy"],["martes","Tuesday","easy"],["miércoles","Wednesday","easy"],["jueves","Thursday","easy"],["viernes","Friday","easy"],["sábado","Saturday","easy"],["domingo","Sunday","easy"],["enero","January","easy"],["febrero","February","easy"],["marzo","March","easy"],["abril","April","easy"],["mayo","May","easy"],["junio","June","easy"],["julio","July","easy"],["agosto","August","easy"],["septiembre","September","easy"],["octubre","October","easy"],["noviembre","November","easy"],["diciembre","December","easy"],["hablar","to speak","easy"],["comer","to eat","easy"],["beber","to drink","easy"],["ir","to go","easy"],["venir","to come","easy"],["vivir","to live","easy"],["tener","to have","easy"],["ser","to be (permanent)","easy"],["estar","to be (temporary)","easy"],["hacer","to do / to make","easy"],["querer","to want","easy"],["poder","to be able to","easy"],["ver","to see / to watch","easy"],["la ciudad","city / town","easy"],["el pueblo","village","easy"],["la playa","beach","easy"],["el parque","park","easy"],["la iglesia","church","easy"],["el hospital","hospital","easy"],["el mercado","market","easy"],["el río","river","easy"],["el lago","lake","easy"],["el verano","summer","easy"],["el invierno","winter","easy"],["la primavera","spring","easy"],["el otoño","autumn","easy"],["hace sol","it is sunny","easy"],["hace calor","it is hot","easy"],["hace frío","it is cold","easy"],["llueve","it is raining","easy"],["nieva","it is snowing","easy"],["hace viento","it is windy","easy"],["hay niebla","it is foggy","easy"],["me gusta","I like","easy"],["me encanta","I love","easy"],["odio","I hate","easy"],["creo que","I think that","easy"],["en mi opinión","in my opinion","easy"],["joven","young","easy"],["viejo/a","old","easy"],["simpático/a","nice / friendly","easy"],["divertido/a","funny / fun","easy"],["serio/a","serious","easy"],["trabajador/a","hardworking","easy"],["perezoso/a","lazy","easy"],["feliz","happy","easy"],["triste","sad","easy"],["el año","year","easy"],["el mes","month","easy"],["la semana","week","easy"],["el día","day","easy"],["la hora","hour / time","easy"],["el libro","book","easy"],["la palabra","word","easy"],["primero","first","easy"],["segundo","second","easy"],["tercero","third","easy"],
+["el tío","uncle","avg"],["la tía","aunt","avg"],["el primo","cousin (m)","avg"],["la prima","cousin (f)","avg"],["el padrastro","stepfather","avg"],["la madrastra","stepmother","avg"],["el hermanastro","half-brother","avg"],["el marido","husband","avg"],["la mujer","wife / woman","avg"],["el novio","boyfriend","avg"],["la novia","girlfriend","avg"],["el sobrino","nephew","avg"],["la sobrina","niece","avg"],["el bebé","baby","avg"],["el adolescente","teenager","avg"],["cariñoso/a","affectionate","avg"],["comprensivo/a","understanding","avg"],["hablador/a","talkative","avg"],["honrado/a","honest","avg"],["valiente","brave","avg"],["egoísta","selfish","avg"],["amable","kind","avg"],["tranquilo/a","calm / quiet","avg"],["gracioso/a","funny","avg"],["antipático/a","unpleasant","avg"],["maleducado/a","rude","avg"],["la amistad","friendship","avg"],["llevarse bien","to get on well","avg"],["discutir","to argue / to discuss","avg"],["compartir","to share","avg"],["conocer","to meet / to know","avg"],["el apellido","surname","avg"],["el pelo","hair","avg"],["los ojos","eyes","avg"],["rubio/a","blonde","avg"],["moreno/a","dark-haired","avg"],["rizado","curly","avg"],["ondulado","wavy","avg"],["el ordenador","computer","avg"],["el móvil","mobile phone","avg"],["la pantalla","screen","avg"],["el correo electrónico","email","avg"],["la red social","social network","avg"],["descargar","to download","avg"],["enviar","to send","avg"],["la contraseña","password","avg"],["en línea","online","avg"],["navegar","to surf (internet)","avg"],["el videojuego","video game","avg"],["el teclado","keyboard","avg"],["la página web","website","avg"],["el baloncesto","basketball","avg"],["la equitación","horse riding","avg"],["el ciclismo","cycling","avg"],["el atletismo","athletics","avg"],["el esquí","skiing","avg"],["el patinaje","skating","avg"],["la vela","sailing","avg"],["el voleibol","volleyball","avg"],["el campeonato","championship","avg"],["el torneo","tournament","avg"],["ganar","to win / to earn","avg"],["perder","to lose","avg"],["el equipo","team","avg"],["el premio","prize","avg"],["la carne","meat","avg"],["el pescado","fish","avg"],["las verduras","vegetables","avg"],["la zanahoria","carrot","avg"],["la patata","potato","avg"],["la cebolla","onion","avg"],["el pimiento","pepper (vegetable)","avg"],["el melocotón","peach","avg"],["la ciruela","plum","avg"],["la frambuesa","raspberry","avg"],["el jamón","ham","avg"],["el queso","cheese","avg"],["el helado","ice cream","avg"],["la tarta","cake","avg"],["la galleta","biscuit","avg"],["picante","spicy","avg"],["dulce","sweet","avg"],["salado","salty","avg"],["el desayuno","breakfast","avg"],["la cena","dinner","avg"],["el almuerzo","lunch","avg"],["la merienda","afternoon snack","avg"],["el postre","dessert","avg"],["el salón","living room / lounge","avg"],["el comedor","dining room","avg"],["el sótano","basement / cellar","avg"],["la escalera","stairs","avg"],["la lavadora","washing machine","avg"],["el microondas","microwave","avg"],["mudarse","to move house","avg"],["el barrio","neighbourhood","avg"],["el vecino","neighbour","avg"],["el museo","museum","avg"],["la biblioteca","library","avg"],["la estación","station","avg"],["el aeropuerto","airport","avg"],["el ayuntamiento","town hall","avg"],["el polideportivo","sports centre","avg"],["la panadería","bakery","avg"],["la farmacia","pharmacy","avg"],["la peluquería","hairdresser's","avg"],["la zapatería","shoe shop","avg"],["la carnicería","butcher's","avg"],["el cine","cinema","avg"],["el teatro","theatre","avg"],["la ropa","clothes","avg"],["los vaqueros","jeans","avg"],["el vestido","dress","avg"],["la camiseta","t-shirt","avg"],["la camisa","shirt","avg"],["el abrigo","coat","avg"],["las zapatillas de deporte","trainers","avg"],["las botas","boots","avg"],["la bufanda","scarf","avg"],["la moda","fashion","avg"],["llevar","to wear","avg"],["probarse","to try on","avg"],["las rebajas","sales","avg"],["el precio","price","avg"],["la tarjeta de crédito","credit card","avg"],["el descuento","discount","avg"],["hacer cola","to queue","avg"],["devolver","to return","avg"],["el dependiente","shop assistant","avg"],["los deberes","homework","avg"],["el examen","exam","avg"],["la nota","mark / grade","avg"],["el recreo","break time","avg"],["la mochila","rucksack","avg"],["el horario","timetable","avg"],["el instituto","secondary school","avg"],["la universidad","university","avg"],["aprobar","to pass (exam)","avg"],["suspender","to fail (exam)","avg"],["la química","chemistry","avg"],["la biología","biology","avg"],["la física","physics","avg"],["la informática","ICT","avg"],["la geografía","geography","avg"],["la educación física","PE","avg"],["el enfermero/a","nurse","avg"],["el bombero","firefighter","avg"],["el periodista","journalist","avg"],["el abogado","lawyer","avg"],["el ingeniero","engineer","avg"],["el camarero/a","waiter / waitress","avg"],["el peluquero","hairdresser","avg"],["el cartero","postman","avg"],["la empresa","company","avg"],["la entrevista","interview","avg"],["el sueldo","salary","avg"],["la contaminación","pollution","avg"],["el medio ambiente","environment","avg"],["reciclar","to recycle","avg"],["la basura","rubbish","avg"],["el calentamiento global","global warming","avg"],["proteger","to protect","avg"],["la energía","energy","avg"],["el avión","plane","avg"],["el tren","train","avg"],["el autobús","bus","avg"],["el barco","boat / ship","avg"],["el pasaporte","passport","avg"],["la maleta","suitcase","avg"],["las vacaciones","holidays","avg"],["viajar","to travel","avg"],["la llegada","arrival","avg"],["la salida","departure / exit","avg"],["el vuelo","flight","avg"],["alquilar","to rent / to hire","avg"],["la película","film","avg"],["el programa","programme","avg"],["la canción","song","avg"],["el concierto","concert","avg"],["el pasatiempo","hobby","avg"],["el ajedrez","chess","avg"],["la pesca","fishing","avg"],["dar un paseo","to go for a walk","avg"],["la Navidad","Christmas","avg"],["la Pascua","Easter","avg"],["la fiesta","festival / party","avg"],["el regalo","present / gift","avg"],["celebrar","to celebrate","avg"],["el disfraz","fancy dress / costume","avg"],["los fuegos artificiales","fireworks","avg"],["la salud","health","avg"],["la enfermedad","illness / disease","avg"],["estar en forma","to be fit","avg"],["fumar","to smoke","avg"],["el alcohol","alcohol","avg"],["sano/a","healthy","avg"],["malsano/a","unhealthy","avg"],["dormir","to sleep","avg"],["descansar","to rest","avg"],["el dolor","pain / ache","avg"],["la dieta","diet","avg"],["el ejercicio","exercise","avg"],["la cabeza","head","avg"],["la mano","hand","avg"],["el brazo","arm","avg"],["la pierna","leg","avg"],["el pie","foot","avg"],["la nariz","nose","avg"],["la boca","mouth","avg"],["los dientes","teeth","avg"],["el corazón","heart","avg"],["los pulmones","lungs","avg"],["la pobreza","poverty","avg"],["el desempleo","unemployment","avg"],["la igualdad","equality","avg"],["la libertad","freedom","avg"],["la guerra","war","avg"],["la paz","peace","avg"],["el gobierno","government","avg"],["el refugiado","refugee","avg"],["además","moreover / besides","avg"],["sin embargo","however","avg"],["aunque","although","avg"],["por lo tanto","therefore","avg"],["a pesar de","in spite of / despite","avg"],["pienso que","I think that","avg"],["sin duda","without doubt / certainly","avg"],["desde mi punto de vista","from my point of view","avg"],["a tiempo completo","full time","avg"],["la carrera","career / race","avg"],["casarse","to get married","avg"],["ir a la universidad","to go to university","avg"],["tomar un año sabático","to take a gap year","avg"],["el aprendizaje","apprenticeship / learning","avg"],["trabajar en el extranjero","to work abroad","avg"],["el tiempo","weather / time","avg"],["está nublado","it is cloudy","avg"],["la tormenta","storm","avg"],["el granizo","hail","avg"],["húmedo","humid / damp","avg"],["despejado","clear (weather)","avg"],
+["el sentido del humor","sense of humour","hard"],["la confianza","trust / confidence","hard"],["comprometerse","to be committed to / to get engaged","hard"],["el estado civil","marital status","hard"],["tener pecas","to have freckles","hard"],["pelirrojo/a","ginger-haired / red-haired","hard"],["el internauta","internet user","hard"],["inalámbrico","wireless","hard"],["el navegador","browser","hard"],["adjuntar","to attach (file)","hard"],["la herramienta","tool","hard"],["el piragüismo","canoeing","hard"],["el alpinismo","mountaineering / mountain climbing","hard"],["la espeleología","caving / potholing","hard"],["el paracaidismo","parachuting / skydiving","hard"],["el buceo","scuba diving / diving","hard"],["marcar un gol","to score a goal","hard"],["felicitar","to congratulate","hard"],["los calamares","squid","hard"],["las gambas","prawns / shrimps","hard"],["la merluza","hake","hard"],["el bacalao","cod","hard"],["el gazpacho","cold vegetable soup / gazpacho","hard"],["la ternera","veal / beef","hard"],["el cordero","lamb","hard"],["el jamón serrano","serrano ham / cured ham","hard"],["las judías verdes","green beans","hard"],["los guisantes","peas","hard"],["la coliflor","cauliflower","hard"],["la col","cabbage","hard"],["el aceite","oil","hard"],["la nata","cream","hard"],["el flan","crème caramel / flan","hard"],["la mermelada","jam / marmalade","hard"],["los electrodomésticos","electrical appliances / household appliances","hard"],["el pasillo","corridor / hallway","hard"],["la planta baja","ground floor","hard"],["la primera planta","first floor","hard"],["la terraza","terrace / balcony","hard"],["la zona peatonal","pedestrian area / pedestrian zone","hard"],["la comisaría","police station","hard"],["la mezquita","mosque","hard"],["los grandes almacenes","department store","hard"],["la joyería","jeweller's / jewellery shop","hard"],["la papelería","stationery shop","hard"],["la pastelería","cake shop / patisserie","hard"],["el semáforo","traffic light","hard"],["el domicilio","home address / residence","hard"],["la vivienda","accommodation / housing","hard"],["la bolera","bowling alley","hard"],["la sudadera","sweatshirt / hoodie","hard"],["las medias","tights / stockings","hard"],["la cazadora","jacket / bomber jacket","hard"],["el bañador","swimming costume / swimsuit","hard"],["el chándal","tracksuit","hard"],["los pendientes","earrings","hard"],["la corbata","tie","hard"],["la pulsera","bracelet","hard"],["el cinturón","belt","hard"],["reembolsar","to reimburse / to refund","hard"],["el escaparate","shop window","hard"],["el monedero","purse / coin purse","hard"],["el acoso escolar","school bullying","hard"],["sobresaliente","outstanding / excellent (grade)","hard"],["el bachillerato","A-levels equivalent / sixth form","hard"],["el salón de actos","assembly hall / auditorium","hard"],["el trimestre","term / trimester","hard"],["la evaluación","assessment / evaluation","hard"],["esforzarse","to make an effort / to try hard","hard"],["entregar","to hand in / to deliver","hard"],["las ciencias económicas","economics","hard"],["el arte dramático","drama / performing arts","hard"],["el comportamiento","behaviour / conduct","hard"],["el traductor","translator","hard"],["el encargado","person in charge / manager","hard"],["el gerente","manager / director","hard"],["el camionero","lorry driver / truck driver","hard"],["el albañil","bricklayer / builder","hard"],["la azafata","air hostess / flight attendant","hard"],["el socorrista","lifeguard","hard"],["estar en huelga","to be on strike","hard"],["solicitar","to apply (for job) / to request","hard"],["la solicitud","job application / request","hard"],["rellenar","to fill in (form) / to fill out","hard"],["la deforestación","deforestation","hard"],["la capa de ozono","ozone layer","hard"],["el efecto invernadero","greenhouse effect","hard"],["la lluvia ácida","acid rain","hard"],["la marea negra","oil spill","hard"],["la sequía","drought","hard"],["la inundación","flood","hard"],["la energía renovable","renewable energy","hard"],["los gases de escape","exhaust fumes","hard"],["el consumo","consumption","hard"],["malgastar","to waste / to squander","hard"],["agotar","to use up / to exhaust","hard"],["amenazar","to threaten","hard"],["mejorar","to improve / to get better","hard"],["prevenir","to prevent","hard"],["la desigualdad","inequality","hard"],["la manifestación","demonstration / protest","hard"],["el cinturón de seguridad","seatbelt","hard"],["la aduana","customs","hard"],["aterrizar","to land","hard"],["despegar","to take off","hard"],["media pensión","half board","hard"],["pensión completa","full board","hard"],["el albergue juvenil","youth hostel","hard"],["la consigna","left luggage office","hard"],["la insolación","sunstroke / heatstroke","hard"],["el relámpago","lightning","hard"],["el trueno","thunder","hard"],["la banda sonora","soundtrack","hard"],["el protagonista","main character / protagonist","hard"],["los dibujos animados","cartoons / animated films","hard"],["la taquilla","ticket office / box office","hard"],["la Semana Santa","Holy Week / Easter","hard"],["el villancico","Christmas carol","hard"],["las castañuelas","castanets","hard"],["el torero","bullfighter","hard"],["la Tomatina","tomato throwing festival / La Tomatina","hard"],["el día de los muertos","All Souls' Day / Day of the Dead","hard"],["el tabaquismo","tobacco addiction / smoking addiction","hard"],["el síndrome de abstinencia","withdrawal symptoms","hard"],["emborracharse","to get drunk","hard"],["la obesidad","obesity","hard"],["el fumador pasivo","passive smoker","hard"],["el hígado","liver","hard"],["el cerebro","brain","hard"],["el tobillo","ankle","hard"],["el codo","elbow","hard"],["la rodilla","knee","hard"],["la lengua","tongue / language","hard"],["el cuello","neck","hard"],["la ONG","NGO / non-governmental organisation","hard"],["los sin techo","homeless people","hard"],["la perspectiva","prospects / outlook / perspective","hard"],["la formación profesional","vocational training","hard"],["lograr","to achieve / to manage to","hard"],["la experiencia laboral","work experience","hard"],["dado que","given that / since","hard"],["a causa de","because of / due to","hard"],["a fin de","in order to","hard"],["puesto que","since / given that / as","hard"],["lo cual","which / and this","hard"],["proporcionar","to provide / to supply","hard"],["echar la culpa","to blame","hard"],["quejarse","to complain","hard"],["la campaña","campaign","hard"],["el vertedero","rubbish dump / landfill","hard"],["la deuda","debt","hard"],["el sobrepeso","overweight","hard"],["la musculación","weight training / bodybuilding","hard"],["la piel","skin","hard"],["el alivio","relief","hard"],["el propósito","purpose / objective / aim","hard"],["la obra benéfica","charity / charitable work","hard"],["la seguridad","safety / security","hard"]
+];
+
+// ─── GAME STATE ───────────────────────────────────────────────
+const POINTS={easy:1,avg:2,hard:3};
+const Q_PER_QUARTER=40,TOTAL_Q=160;
+let myTeamIdx=13,oppTeamIdx=9;
+let myTeamName='',oppTeamName='';
+let myScore=0,oppScore=0,currentQ=0,currentQuarter=1;
+let currentWord=null,currentShot=null,direction='es-en';
+let results=[],usedIdx={easy:[],avg:[],hard:[]};
+let shotStats={easy:{a:0,c:0},avg:{a:0,c:0},hard:{a:0,c:0}};
+let showingHalftime=false;
+
+// ─── SETUP ────────────────────────────────────────────────────
+function buildSelects(){
+  ['my-team-select','opp-team-select'].forEach((id,wi)=>{
+    const sel=document.getElementById(id);
+    TEAMS.forEach((t,i)=>{
+      const o=document.createElement('option');
+      o.value=i;o.textContent=t.name;
+      if(wi===0&&i===13)o.selected=true;
+      if(wi===1&&i===9)o.selected=true;
+      sel.appendChild(o);
+    });
+  });
+  updatePreview();
+}
+
+function updatePreview(){
+  myTeamIdx=parseInt(document.getElementById('my-team-select').value);
+  oppTeamIdx=parseInt(document.getElementById('opp-team-select').value);
+  document.getElementById('ph-logo').innerHTML=TEAMS[myTeamIdx].svg;
+  document.getElementById('ph-name').textContent=TEAMS[myTeamIdx].name;
+  document.getElementById('pa-logo').innerHTML=TEAMS[oppTeamIdx].svg;
+  document.getElementById('pa-name').textContent=TEAMS[oppTeamIdx].name;
+  document.getElementById('preview-home').style.background=TEAMS[myTeamIdx].bg;
+  document.getElementById('preview-away').style.background=TEAMS[oppTeamIdx].bg;
+}
+
+function setDir(d){
+  direction=d;
+  document.getElementById('dir-es').classList.toggle('sel',d==='es-en');
+  document.getElementById('dir-en').classList.toggle('sel',d==='en-es');
+}
+
+function setLogoBox(elId,idx){
+  const el=document.getElementById(elId);
+  el.style.background=TEAMS[idx].bg;
+  el.innerHTML=TEAMS[idx].svg;
+}
+
+function startGame(){
+  myTeamIdx=parseInt(document.getElementById('my-team-select').value);
+  oppTeamIdx=parseInt(document.getElementById('opp-team-select').value);
+  myTeamName=document.getElementById('my-team').value.trim()||TEAMS[myTeamIdx].name;
+  oppTeamName=document.getElementById('opp-team').value.trim()||TEAMS[oppTeamIdx].name;
+  setLogoBox('home-logo-box',myTeamIdx);
+  setLogoBox('away-logo-box',oppTeamIdx);
+  document.getElementById('home-team-lbl').textContent=myTeamName;
+  document.getElementById('away-team-lbl').textContent=oppTeamName;
+  usedIdx={easy:[],avg:[],hard:[]};
+  shotStats={easy:{a:0,c:0},avg:{a:0,c:0},hard:{a:0,c:0}};
+  myScore=0;oppScore=0;currentQ=0;currentQuarter=1;results=[];showingHalftime=false;
+  showScreen('game-screen');
+  updateSB();renderTracker();showChooseShot();
+}
+
+// ─── SCOREBOARD ───────────────────────────────────────────────
+function updateSB(){
+  document.getElementById('home-score').textContent=myScore;
+  document.getElementById('away-score').textContent=oppScore;
+  document.getElementById('sb-qtr').textContent=currentQuarter;
+  document.getElementById('sb-qtr2').textContent=currentQuarter;
+  const qLeft=Q_PER_QUARTER-(currentQ%Q_PER_QUARTER);
+  document.getElementById('sb-time').textContent=qLeft+' left';
+  const dots=document.getElementById('sb-qdots');
+  dots.innerHTML='';
+  for(let i=1;i<=4;i++){
+    const d=document.createElement('div');
+    d.className='sb-qdot'+(i<currentQuarter?' done':i===currentQuarter?' active':'');
+    dots.appendChild(d);
+  }
+}
+
+function renderTracker(){
+  const el=document.getElementById('q-tracker');
+  el.innerHTML='';
+  for(let i=0;i<TOTAL_Q;i++){
+    const d=document.createElement('div');
+    const r=results[i];
+    d.className='q-dot'+(r===true?' correct':r===false?' wrong':'')+(i===currentQ?' current':'');
+    el.appendChild(d);
+  }
+}
+
+// ─── QUESTION FLOW ────────────────────────────────────────────
+function getWord(diff){
+  const pool=ALL.filter(w=>w[2]===diff);
+  if(!usedIdx[diff])usedIdx[diff]=[];
+  let avail=pool.filter((_,i)=>!usedIdx[diff].includes(i));
+  if(avail.length===0){usedIdx[diff]=[];avail=pool;}
+  const word=avail[Math.floor(Math.random()*avail.length)];
+  usedIdx[diff].push(pool.indexOf(word));
+  return word;
+}
+
+function showChooseShot(){
+  document.getElementById('choose-shot').style.display='block';
+  document.getElementById('question-area').style.display='none';
+  document.getElementById('feedback-area').style.display='none';
+  document.getElementById('halftime-area').style.display='none';
+  document.getElementById('q-num-label').textContent='Q '+(currentQ+1)+' of '+TOTAL_Q;
+  document.getElementById('q-qtr-label').textContent='Quarter '+currentQuarter;
+}
+
+function selectShot(diff){
+  currentShot=diff;currentWord=getWord(diff);
+  const labels={easy:'Free throw — 1 pt · Easy',avg:'Mid-range — 2 pts · Average',hard:'Three-pointer — 3 pts · Difficult'};
+  document.getElementById('q-type-label').textContent=labels[diff];
+  document.getElementById('q-word').textContent=direction==='es-en'?currentWord[0]:currentWord[1];
+  document.getElementById('hint-text').textContent='Topic: '+currentWord[2];
+  document.getElementById('hint-text').style.display='none';
+  document.getElementById('hint-toggle').style.display='block';
+  document.getElementById('answer-input').value='';
+  document.getElementById('answer-input').placeholder=direction==='es-en'?'Type the English translation...':'Escribe en español...';
+  document.getElementById('choose-shot').style.display='none';
+  document.getElementById('question-area').style.display='block';
+  setTimeout(()=>document.getElementById('answer-input').focus(),100);
+}
+
+function showHint(){
+  document.getElementById('hint-text').style.display='block';
+  document.getElementById('hint-toggle').style.display='none';
+}
+
+// ─── ANSWER CHECKING ─────────────────────────────────────────
+// ─── ANSWER CHECKING ──────────────────────────────────────────────────────────
+
+// 1. Strip leading articles (English + Spanish)
+function stripArticles(s){
+  return s.replace(/^(to |the |an |a |el |la |los |las |un |una )/i,'').trim();
+}
+
+// 2. Normalise: lowercase, remove accents, strip punctuation/brackets
+function norm(s){
+  return s.toLowerCase()
+    .replace(/[áàäâ]/g,'a').replace(/[éèëê]/g,'e').replace(/[íìïî]/g,'i')
+    .replace(/[óòöô]/g,'o').replace(/[úùüû]/g,'u').replace(/ñ/g,'n')
+    .replace(/[\/\(\)\.\,\!\?]/g,' ').replace(/\s+/g,' ').trim();
+}
+
+// 3. Synonym / alternate-spelling / gender-neutral / abbreviation map
+const SYNONYMS={
+  'airplane':['plane','aeroplane'],'plane':['airplane','aeroplane'],'aeroplane':['airplane','plane'],
+  'mobile phone':['mobile','cell phone','cellphone','phone'],'mobile':['mobile phone','cell phone','phone'],
+  'rubbish':['trash','garbage','waste','litter'],'trash':['rubbish','garbage','waste'],'garbage':['rubbish','trash'],
+  'autumn':['fall'],'fall':['autumn'],
+  'lift':['elevator'],'elevator':['lift'],
+  'flat':['apartment'],'apartment':['flat'],
+  'lorry':['truck'],'truck':['lorry'],'lorry driver':['truck driver'],'truck driver':['lorry driver'],
+  'bricklayer':['builder','construction worker'],'builder':['bricklayer'],
+  'air hostess':['flight attendant','stewardess'],'flight attendant':['air hostess','stewardess'],
+  'swimming costume':['swimsuit','bathing suit'],'swimsuit':['swimming costume','bathing suit'],
+  'trainers':['sneakers','running shoes'],'sneakers':['trainers'],
+  'tracksuit':['sweatsuit'],'sweatsuit':['tracksuit'],
+  'sweatshirt':['hoodie'],'hoodie':['sweatshirt'],
+  'tights':['stockings','pantyhose'],'stockings':['tights'],
+  'rucksack':['backpack','schoolbag'],'backpack':['rucksack','schoolbag'],
+  'youth hostel':['hostel'],'hostel':['youth hostel'],
+  'crème caramel':['creme caramel','flan','caramel custard'],'flan':['creme caramel','crème caramel'],
+  'cold vegetable soup':['gazpacho','cold soup'],'gazpacho':['cold vegetable soup','cold soup'],
+  'serrano ham':['cured ham'],'cured ham':['serrano ham'],
+  'green beans':['french beans','string beans'],
+  'prawns':['shrimps','shrimp'],'shrimps':['prawns','shrimp'],
+  'jam':['marmalade','preserve'],'marmalade':['jam','preserve'],
+  'football':['soccer'],'soccer':['football'],
+  'teacher m':['teacher','teacher f'],'teacher f':['teacher','teacher m'],'teacher':['teacher m','teacher f'],
+  'nurse':['nurse m','nurse f'],'nurse m':['nurse'],'nurse f':['nurse'],
+  'waiter':['waitress','waiter waitress','server'],'waitress':['waiter','waiter waitress','server'],
+  'waiter waitress':['waiter','waitress','server'],'server':['waiter','waitress','waiter waitress'],
+  'hairdresser m':['hairdresser','hairdresser f'],'hairdresser f':['hairdresser','hairdresser m'],'hairdresser':['hairdresser m','hairdresser f'],
+  'cousin m':['cousin','cousin f'],'cousin f':['cousin','cousin m'],'cousin':['cousin m','cousin f'],
+  'doctor m':['doctor','physician'],'doctor f':['doctor','physician'],'doctor':['doctor m','doctor f','physician','gp'],
+  'teenager':['adolescent','teen'],'adolescent':['teenager','teen'],
+  'snack':['afternoon snack'],'afternoon snack':['snack'],
+  'to go to university':['to attend university','attend university','go to university'],
+  'attend university':['to go to university','go to university'],
+  'go to university':['to go to university','attend university'],
+  'present':['gift'],'gift':['present'],
+  'demonstration':['protest','march'],'protest':['demonstration','march'],
+  'homeless':['homeless people','rough sleepers'],'homeless people':['homeless','rough sleepers'],
+  'seatbelt':['seat belt','safety belt'],'seat belt':['seatbelt','safety belt'],
+  'behaviour':['behavior','conduct'],'behavior':['behaviour','conduct'],
+  'sense of humour':['sense of humor'],'sense of humor':['sense of humour'],
+  'global warming':['climate change'],'climate change':['global warming'],
+  'rubbish dump':['landfill','tip','dump'],'landfill':['rubbish dump','tip','dump'],
+  'to achieve':['achieve','to accomplish','accomplish'],'achieve':['to achieve'],
+  'work experience':['job experience','placement'],'job experience':['work experience'],
+  'vocational training':['professional training','trade training'],'professional training':['vocational training'],
+  'full time':['full-time'],'full-time':['full time'],'part time':['part-time'],'part-time':['part time'],
+  'salary':['wage','wages','pay'],'wage':['salary','pay'],'wages':['salary','pay'],
+  'assembly hall':['auditorium','hall'],'auditorium':['assembly hall','hall'],
+  'term':['school term','trimester','semester'],'trimester':['term'],
+  'a levels equivalent':['sixth form','a levels','a-levels'],'sixth form':['a levels equivalent'],
+  'ict':['computing','computer science','it'],'computing':['ict','computer science'],
+  'pe':['physical education','sport','gym'],'physical education':['pe','sport','gym class'],
+  'break time':['playtime','recess','break'],'break':['break time','recess'],
+  'timetable':['schedule'],'schedule':['timetable'],
+  'homework':['assignment'],'assignment':['homework'],
+  'company':['firm','business'],'firm':['company','business'],
+  'half board':['half-board'],'full board':['full-board'],
+  'sunstroke':['heatstroke','heat exhaustion'],'heatstroke':['sunstroke'],
+  'ticket office':['box office','ticket booth'],'box office':['ticket office'],
+  'main character':['protagonist','lead character'],'protagonist':['main character','lead'],
+  'cartoons':['animated films','animations'],'animated films':['cartoons','animations'],
+  'bullfighter':['matador','torero'],'matador':['bullfighter'],
+  'tobacco addiction':['smoking addiction'],'smoking addiction':['tobacco addiction'],
+  'withdrawal symptoms':['withdrawal'],'withdrawal':['withdrawal symptoms'],
+  'weight training':['weightlifting','bodybuilding'],'bodybuilding':['weight training'],
+  'canoeing':['kayaking'],'kayaking':['canoeing'],
+  'mountaineering':['mountain climbing','climbing'],'mountain climbing':['mountaineering'],
+  'caving':['potholing','spelunking'],'potholing':['caving'],
+  'parachuting':['skydiving'],'skydiving':['parachuting'],
+  'scuba diving':['diving'],'diving':['scuba diving'],
+  'neighbourhood':['neighborhood','area'],'neighborhood':['neighbourhood','area'],
+  'pedestrian area':['pedestrian zone'],'pedestrian zone':['pedestrian area'],
+  'jewellers':['jewellery shop'],'jewellery shop':['jewellers'],
+  'stationery shop':['stationer','newsagent'],'stationer':['stationery shop'],
+  'cake shop':['patisserie'],'patisserie':['cake shop'],
+  'sports centre':['sports center','leisure centre','gym'],'leisure centre':['sports centre','gym'],
+  'town hall':['city hall'],'city hall':['town hall'],
+  'corridor':['hallway','hall'],'hallway':['corridor','hall'],
+  'terrace':['balcony','patio'],'balcony':['terrace','patio'],
+  'cellar':['basement'],'basement':['cellar'],
+  'living room':['lounge','sitting room','front room'],'lounge':['living room','sitting room'],
+  'stairs':['staircase','stairway','steps'],'staircase':['stairs'],
+  'washing machine':['washer'],'washer':['washing machine'],
+  'beach':['seaside','coast'],'seaside':['beach','coast'],
+  'illness':['disease','sickness'],'disease':['illness','sickness'],
+  'pain':['ache'],'ache':['pain'],
+  'healthy':['good for you','wholesome'],'unhealthy':['bad for you'],
+  'freedom':['liberty'],'liberty':['freedom'],
+  'shop':['store'],'store':['shop'],
+  'grandfather':['grandad','grandpa','granddad'],'grandmother':['grandma','granny','nan'],
+  'father':['dad'],'mother':['mum','mom'],'dad':['father'],'mum':['mother'],
+  'blonde':['fair haired','blond'],'blond':['blonde','fair haired'],
+  'dark haired':['brunette'],'brunette':['dark haired'],
+  'hardworking':['hard working','diligent'],'hard working':['hardworking','diligent'],
+  'to speak':['speak','to talk','talk'],'speak':['to speak','talk'],
+  'to eat':['eat'],'eat':['to eat'],'to drink':['drink'],'drink':['to drink'],
+  'to swim':['swim'],'swim':['to swim'],
+  'to buy':['buy','to purchase','purchase'],'buy':['to buy'],
+  'to see':['see','to watch','watch'],'to watch':['watch','to see','see'],
+  'i like':['i enjoy'],'i love':['i adore'],'i hate':['i dislike','i loathe'],
+  'in my opinion':['i think','i believe','from my point of view'],
+  'from my point of view':['in my opinion','i think','i believe'],
+  'i think that':['i believe that','i feel that'],
+  'without doubt':['certainly','definitely'],'certainly':['without doubt','definitely'],
+  'moreover':['furthermore','in addition','besides'],'besides':['moreover','furthermore'],
+  'however':['but','nevertheless','on the other hand'],
+  'although':['even though','though','despite'],
+  'therefore':['so','thus','consequently'],
+  'in spite of':['despite'],'despite':['in spite of'],
+  'because of':['due to','owing to'],'due to':['because of','owing to'],
+  'in order to':['to','so as to'],
+  'given that':['since','as'],'since':['given that','as'],
+  'a lot':['lots','many','much'],'also':['too','as well'],
+  'jacket':['bomber jacket'],'bomber jacket':['jacket'],
+  'safety':['security'],'security':['safety'],
+  'charity':['charitable work'],
+  'ngo':['non governmental organisation'],'non governmental organisation':['ngo'],
+  'poverty':['deprivation'],'unemployment':['joblessness'],
+  'equality':['fairness'],'fairness':['equality'],
+  'war':['conflict'],'conflict':['war'],
+  'refugee':['asylum seeker'],'asylum seeker':['refugee'],
+  'purpose':['aim','objective'],'aim':['purpose','objective'],
+  'skin':['complexion'],'tongue':['language'],
+  'browser':['web browser'],'web browser':['browser'],
+  'password':['passcode','pin'],'social network':['social media'],'social media':['social network'],
+  'email':['e-mail','electronic mail'],'e-mail':['email'],
+  'website':['web page'],'web page':['website'],
+  'video game':['computer game'],'computer game':['video game'],
+  'horse riding':['riding','equestrian'],'riding':['horse riding'],
+  'cycling':['biking'],'athletics':['track and field'],
+  'sailing':['yachting'],'skating':['ice skating','roller skating'],
+};
+
+// 4. Expand all accepted answers including synonyms
+function expandAlts(raw){
+  const alts=raw.split(' / ').map(a=>a.trim()).filter(a=>a.length>0);
+  const results=new Set();
+  alts.forEach(a=>{
+    const n=norm(a), ns=norm(stripArticles(a));
+    results.add(n); results.add(ns);
+    const syns=SYNONYMS[ns]||SYNONYMS[n]||[];
+    syns.forEach(s=>{results.add(norm(s));results.add(norm(stripArticles(s)));});
+  });
+  return [...results];
+}
+
+// 5. Main check — case insensitive, accent insensitive, article flexible, synonym aware
+function checkAnswer(given,correct){
+  const g  = norm(given);
+  const gs = norm(stripArticles(given));
+  const accepted = expandAlts(correct);
+  if(accepted.includes(g))  return true;
+  if(accepted.includes(gs)) return true;
+  // Also expand synonyms of what the player typed
+  const gSyns=SYNONYMS[gs]||SYNONYMS[g]||[];
+  for(const syn of gSyns){
+    const sn=norm(syn);
+    if(accepted.includes(sn)) return true;
+    if(accepted.includes(norm(stripArticles(syn)))) return true;
+  }
+  // Fuzzy typo tolerance: 1 char difference on stripped version
+  for(const a of accepted){
+    if(gs.length>2&&a.length>2&&Math.abs(gs.length-a.length)<=2){
+      let diffs=0; const len=Math.max(gs.length,a.length);
+      for(let i=0;i<len;i++){if(gs[i]!==a[i])diffs++;}
+      if(diffs<=1) return true;
+    }
+  }
+  return false;
+}
+
+// Keep getAlts for partial-answer display logic
+function getAlts(correct){return correct.split(' / ').map(a=>a.trim()).filter(a=>a.length>0);}
+
+function submitAnswer(){
+  const given=document.getElementById('answer-input').value.trim();
+  if(!given)return;
+  const correct=direction==='es-en'?currentWord[1]:currentWord[0];
+  const pts=POINTS[currentShot];
+  shotStats[currentShot].a++;
+  const ok=checkAnswer(given,correct);
+  if(ok){myScore+=pts;shotStats[currentShot].c++;results[currentQ]=true;}
+  else{oppScore+=pts;results[currentQ]=false;}
+  updateSB();renderTracker();
+
+  const fb=document.getElementById('feedback-msg');
+  if(ok){
+    const msgs=['Swish! 🏀','Nothing but net!','Bucket!','Great shot!','And it counts!'];
+    fb.textContent='+'+pts+' pt'+(pts>1?'s':'')+' for '+myTeamName+' — '+msgs[Math.floor(Math.random()*msgs.length)];
+    fb.className='feedback correct';
+  } else {
+    const msgs=['Off the rim!','Air ball!','Blocked!','Missed!'];
+    fb.textContent='+'+pts+' pt'+(pts>1?'s':'')+' for '+oppTeamName+' — '+msgs[Math.floor(Math.random()*msgs.length)];
+    fb.className='feedback wrong';
+  }
+
+  document.getElementById('given-ans').textContent=given||'(no answer)';
+  const alts=getAlts(correct);
+  const isPartial=ok&&alts.length>1;
+  document.getElementById('full-ans-lbl').textContent=isPartial?'Full answer':'Correct answer';
+  document.getElementById('full-ans').textContent=correct;
+  const note=document.getElementById('partial-note');
+  if(isPartial){
+    note.textContent='"'+given+'" is correct — but note the full answer above';
+    note.style.display='inline-block';
+  } else {
+    note.style.display='none';
+  }
+
+  document.getElementById('question-area').style.display='none';
+  document.getElementById('feedback-area').style.display='block';
+}
+
+// handle Enter key on mobile submit too
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('question-area').style.display==='block'){
+    submitAnswer();
+  }
+});
+
+function nextQuestion(){
+  currentQ++;
+  if(currentQ===TOTAL_Q){showFinal();return;}
+  if(currentQ===80&&!showingHalftime){
+    showingHalftime=true;
+    document.getElementById('choose-shot').style.display='none';
+    document.getElementById('question-area').style.display='none';
+    document.getElementById('feedback-area').style.display='none';
+    document.getElementById('halftime-area').style.display='block';
+    return;
+  }
+  currentQuarter=Math.min(Math.floor(currentQ/Q_PER_QUARTER)+1,4);
+  updateSB();renderTracker();showChooseShot();
+}
+
+function resumeGame(){
+  document.getElementById('halftime-area').style.display='none';
+  currentQuarter=Math.min(Math.floor(currentQ/Q_PER_QUARTER)+1,4);
+  updateSB();renderTracker();showChooseShot();
+}
+
+// ─── FINAL SCREEN ─────────────────────────────────────────────
+function showFinal(){
+  showScreen('final-screen');
+  document.getElementById('f-away-score').textContent=oppScore;
+  document.getElementById('f-home-score').textContent=myScore;
+  document.getElementById('f-away-name').textContent=oppTeamName+' (away)';
+  document.getElementById('f-home-name').textContent=myTeamName+' (home)';
+  const win=myScore>oppScore,tie=myScore===oppScore;
+  document.getElementById('result-msg').textContent=win?'🏆 '+myTeamName+' win!':tie?'🤝 It\'s a tie!':'😤 '+oppTeamName+' win!';
+  const correct=results.filter(r=>r===true).length;
+  document.getElementById('s-correct').textContent=correct;
+  document.getElementById('s-wrong').textContent=results.filter(r=>r===false).length;
+  document.getElementById('s-pct').textContent=Math.round(correct/TOTAL_Q*100)+'%';
+  document.getElementById('s-ft').textContent=shotStats.easy.c+'/'+shotStats.easy.a;
+  document.getElementById('s-mr').textContent=shotStats.avg.c+'/'+shotStats.avg.a;
+  document.getElementById('s-3pt').textContent=shotStats.hard.c+'/'+shotStats.hard.a;
+}
+
+function restartGame(){showScreen('setup-screen');}
+
+buildSelects();
+</script>
+</body>
+</html>
